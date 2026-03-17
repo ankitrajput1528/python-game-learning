@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python Quest</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f0;min-height:100vh;padding:2rem 1rem;color:#1a1a1a}
+  .container{max-width:700px;margin:0 auto}
+  h1{font-size:24px;font-weight:600;margin-bottom:4px}
+  .subtitle{font-size:13px;color:#888;margin-bottom:1.5rem}
+
+  /* Header */
+  .hd{display:flex;align-items:center;gap:12px;padding:12px 16px;background:#fff;border-radius:12px;border:1px solid #e5e5e0;margin-bottom:1.25rem;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  .htitle{font-size:15px;font-weight:600}
+  .hsub{font-size:11px;color:#888;margin-top:2px}
+  .xps{flex:1;margin:0 12px}
+  .xpl{font-size:11px;color:#888;margin-bottom:3px}
+  .xptrack{height:7px;background:#e5e5e0;border-radius:4px;overflow:hidden}
+  .xpfill{height:100%;width:0%;background:#1D9E75;border-radius:4px;transition:width .7s cubic-bezier(.4,0,.2,1)}
+  .lvbadge{font-size:12px;font-weight:600;padding:4px 12px;border-radius:8px;background:#e1f5ee;color:#0f6e56;white-space:nowrap}
+
+  /* Quest Map */
+  .qmap{display:flex;gap:6px;margin-bottom:1.25rem;flex-wrap:wrap}
+  .qbtn{flex:1;min-width:110px;padding:8px 10px;border:1px solid #e5e5e0;border-radius:10px;background:#fff;cursor:pointer;text-align:left;font-family:inherit;transition:border-color .15s,background .15s}
+  .qbtn:hover:not(.locked){background:#fafaf8;border-color:#ccc}
+  .qbtn .qt{font-size:10px;color:#aaa;text-transform:uppercase;letter-spacing:.04em}
+  .qbtn .qn{font-size:13px;font-weight:600;color:#1a1a1a;margin-top:2px}
+  .qbtn .qd{font-size:10px;color:#1D9E75;margin-top:3px}
+  .qbtn.active{border:2px solid #1D9E75;background:#f0fdf7}
+  .qbtn.done{background:#f0fdf7;border-color:#9FE1CB}
+  .qbtn.locked{opacity:.35;cursor:not-allowed}
+
+  /* Panel */
+  .panel{background:#fff;border:1px solid #e5e5e0;border-radius:12px;padding:1.4rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  .pbody{font-size:14px;color:#555;line-height:1.8}
+  .pbody strong{color:#1a1a1a;font-weight:600}
+  .pbody em{color:#444;font-style:italic}
+  .pbody p{margin-bottom:10px}
+  .pbody code{font-family:'Fira Code','Courier New',monospace;font-size:12px;background:#f5f5f0;border-radius:4px;border:1px solid #e5e5e0;padding:1px 5px;color:#c7254e}
+  pre.cb{font-family:'Fira Code','Courier New',monospace;font-size:12.5px;background:#1e1e2e;border-radius:10px;color:#cdd6f4;display:block;padding:14px 16px;margin:10px 0;overflow-x:auto;line-height:1.7;white-space:pre}
+
+  /* Challenge */
+  .chead{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .cnum{font-size:11px;font-weight:600;padding:3px 9px;border-radius:8px;background:#fff8e1;color:#b45309}
+  .cxp{font-size:11px;color:#1D9E75;font-weight:600}
+  .cq{font-size:15px;font-weight:600;color:#1a1a1a;margin-bottom:8px;line-height:1.5}
+  .opts{display:flex;flex-direction:column;gap:7px;margin-top:12px}
+  .obtn{padding:10px 14px;border:1px solid #e5e5e0;border-radius:10px;background:#fff;cursor:pointer;text-align:left;font-size:13px;color:#333;font-family:inherit;line-height:1.55;transition:border-color .15s,background .15s}
+  .obtn:not([disabled]):hover{border-color:#aaa;background:#fafaf8}
+  .obtn.correct{background:#f0fdf7!important;border-color:#1D9E75!important;color:#0f6e56!important;font-weight:600}
+  .obtn.wrong{background:#fef2f2!important;border-color:#f87171!important;color:#b91c1c!important}
+  .fbbox{padding:12px 14px;border-radius:10px;font-size:13px;line-height:1.65;margin-top:12px;border:1px solid #e5e5e0;background:#fafaf8;color:#333}
+  .fbgood{color:#0f6e56;font-weight:700}
+
+  /* Nav */
+  .navrow{display:flex;gap:8px;margin-top:1rem;justify-content:flex-end;flex-wrap:wrap}
+  button{padding:8px 18px;border:1px solid #d1d5db;border-radius:8px;background:#fff;color:#333;font-size:13px;font-family:inherit;cursor:pointer;font-weight:500;transition:background .15s,transform .1s}
+  button:hover{background:#f3f4f6}
+  button:active{transform:scale(.98)}
+  button.primary{background:#1D9E75;color:#fff;border-color:transparent}
+  button.primary:hover{background:#0F6E56}
+
+  /* Score */
+  .score-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:1.25rem}
+  .score-card{background:#f5f5f0;border-radius:10px;padding:.9rem;text-align:center;border:1px solid #e5e5e0}
+  .score-num{font-size:26px;font-weight:700;color:#1a1a1a}
+  .score-label{font-size:11px;color:#888;margin-top:2px;text-transform:uppercase;letter-spacing:.04em}
+
+  /* Victory */
+  .victory-btns{margin-top:1.5rem;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .victory-btns button.primary{font-size:14px;padding:10px 22px}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🐍 Python Quest</h1>
+  <p class="subtitle">Learn Python loops by playing — one quest at a time</p>
+
+  <div class="hd">
+    <div>
+      <div class="htitle">Python Quest</div>
+      <div class="hsub">learn by playing</div>
+    </div>
+    <div class="xps">
+      <div class="xpl">XP: <span id="xpn">0</span></div>
+      <div class="xptrack"><div class="xpfill" id="xpbar"></div></div>
+    </div>
+    <div class="lvbadge" id="lvbadge">Lv 1</div>
+  </div>
+
+  <div class="qmap" id="qmap"></div>
+  <div id="ca"></div>
+</div>
+
+<script>
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+const Q=[
+  {
+    name:"For Loops",tag:"Quest 1",
+    lesson:{title:"The For Loop Portal",html:`
+<p>A <code>for</code> loop repeats code once for <em>each item</em> in a sequence.</p>
+<pre class="cb">for item in collection:
+    # this runs once per item</pre>
+<p>Think of it as: <em>"For each student in class, call their name."</em></p>
+<pre class="cb">fruits = ["apple", "banana", "mango"]
+for fruit in fruits:
+    print(fruit)
+
+# Output:
+# apple
+# banana
+# mango</pre>
+<p>The loop variable (<code>fruit</code>) automatically takes each value, one by one. The indented block runs once per item.</p>`
+    },
+    challenges:[
+      {q:"What does this code print?",
+       code:"for x in [10, 20, 30]:\n    print(x)",
+       opts:["10 20 30 (all on one line)","10\n20\n30 (each on a new line)","Only 10","[10, 20, 30]"],
+       ans:1,xp:30,
+       explain:"print() adds a newline after each value by default, so each number gets its own line. The loop runs 3 times — once per item in the list."},
+      {q:"Fill the blank — what goes in ___ to make this work?",
+       code:'names = ["Arjun", "Priya"]\nfor ___ in names:\n    print(name)',
+       opts:["item","name","names","n"],
+       ans:1,xp:30,
+       explain:"The variable after `for` must match what you use inside the loop body. Since print(name) uses `name`, the loop variable must also be `name`."},
+      {q:"How many times will 'Hi!' be printed?",
+       code:'letters = ["a", "b", "c", "d"]\nfor l in letters:\n    print("Hi!")',
+       opts:["1 time","0 times","4 times","Infinite"],
+       ans:2,xp:40,
+       explain:"The list has 4 items, so the loop runs 4 times and prints 'Hi!' 4 times. Even though we never use `l`, the loop still runs once per element."}
+    ]
+  },
+  {
+    name:"range()",tag:"Quest 2",
+    lesson:{title:"The Range Kingdom",html:`
+<p><code>range()</code> generates a sequence of numbers — the classic way to make counting loops.</p>
+<pre class="cb">range(stop)              # 0 up to stop-1
+range(start, stop)       # start up to stop-1
+range(start, stop, step) # with a custom step</pre>
+<p>In action:</p>
+<pre class="cb">for i in range(5):         # 0, 1, 2, 3, 4
+for i in range(2, 6):      # 2, 3, 4, 5
+for i in range(0, 10, 2):  # 0, 2, 4, 6, 8</pre>
+<p><strong>The golden rule:</strong> range() always includes <code>start</code> but <strong>never</strong> includes <code>stop</code>.</p>`
+    },
+    challenges:[
+      {q:"How many numbers does range(7) produce?",
+       code:"for i in range(7):\n    print(i)",
+       opts:["6 numbers (1 to 6)","7 numbers (0 to 6)","8 numbers (0 to 7)","7 numbers (1 to 7)"],
+       ans:1,xp:30,
+       explain:"range(7) gives 0,1,2,3,4,5,6 — 7 numbers total, starting from 0 and stopping before 7. A classic beginner trap!"},
+      {q:"What does list(range(1, 10, 3)) give you?",
+       code:"list(range(1, 10, 3))",
+       opts:["[1, 4, 7, 10]","[1, 3, 6, 9]","[1, 4, 7]","[3, 6, 9]"],
+       ans:2,xp:40,
+       explain:"Start=1, step=3: 1→4→7. Next would be 10, but stop=10 is not included! Result: [1, 4, 7]."},
+      {q:"Which loop prints: 5, 4, 3, 2, 1?",
+       code:"",
+       opts:["for i in range(5, 1):","for i in range(5, 0, -1):","for i in range(1, 5, -1):","for i in range(5, 1, -1):"],
+       ans:1,xp:50,
+       explain:"range(5, 0, -1) counts DOWN from 5, stopping before 0: 5,4,3,2,1. Option D stops before 1 — it gives 5,4,3,2 only!"}
+    ]
+  },
+  {
+    name:"While Loops",tag:"Quest 3",
+    lesson:{title:"The While Loop Dungeon",html:`
+<p>A <code>while</code> loop keeps running <em>as long as</em> a condition is True.</p>
+<pre class="cb">while condition:
+    # runs while condition is True</pre>
+<p>Unlike <code>for</code> (which iterates a collection), <code>while</code> is condition-driven:</p>
+<pre class="cb">count = 0
+while count &lt; 3:
+    print(count)
+    count += 1
+
+# Output: 0, 1, 2</pre>
+<p><strong>Warning:</strong> If the condition never becomes False, you get an <strong>infinite loop</strong>! Always make sure something inside the loop changes the condition.</p>`
+    },
+    challenges:[
+      {q:"How many times does this loop run?",
+       code:"x = 1\nwhile x <= 4:\n    print(x)\n    x += 1",
+       opts:["3 times","4 times","5 times","Infinite"],
+       ans:1,xp:30,
+       explain:"x starts at 1. Loop runs while x <= 4: runs for 1, 2, 3, 4. When x becomes 5, the condition fails. Total: 4 runs."},
+      {q:"Which of these creates an INFINITE loop?",
+       code:"",
+       opts:["x=0  while x<5: x+=1","x=10  while x>0: x-=1","x=0  while x<5: print(x)","x=1  while x!=10: x+=3"],
+       ans:2,xp:50,
+       explain:"Option C never changes x! x stays 0 forever — condition (0 < 5) is always True. Option D is tricky — x goes 1,4,7,10, so x does reach 10 and it stops!"},
+      {q:"What does this print?",
+       code:"n = 10\nwhile n > 0:\n    print(n)\n    n -= 3",
+       opts:["10 7 4 1","10 7 4","10 7 4 1 -2","Infinite loop"],
+       ans:0,xp:50,
+       explain:"n: 10→7→4→1→(next is -2, which fails n>0). Prints 10, 7, 4, 1. The loop stops after printing 1 because -2 is not greater than 0."}
+    ]
+  },
+  {
+    name:"Break & Continue",tag:"Quest 4",
+    lesson:{title:"The Escape Artists",html:`
+<p>Two keywords that give you control over loop flow mid-run:</p>
+<p><strong>break</strong> — exits the entire loop immediately</p>
+<pre class="cb">for i in range(10):
+    if i == 5:
+        break
+    print(i)
+# Prints: 0 1 2 3 4  (stops AT 5, never prints it)</pre>
+<p><strong>continue</strong> — skips the rest of this iteration, goes to next</p>
+<pre class="cb">for i in range(6):
+    if i == 3:
+        continue
+    print(i)
+# Prints: 0 1 2 4 5  (skips 3)</pre>
+<p>Game analogy: <code>break</code> = Game Over (exit), <code>continue</code> = Skip Turn (next round).</p>`
+    },
+    challenges:[
+      {q:"What does this print?",
+       code:"for i in range(5):\n    if i == 2:\n        break\n    print(i)",
+       opts:["0 1 2 3 4","0 1","0 1 2","2 3 4"],
+       ans:1,xp:40,
+       explain:"When i=2, break fires BEFORE print(i) — so 2 is never printed. Loop stops right there. Output: 0 then 1."},
+      {q:"What does this print?",
+       code:"for i in range(1, 6):\n    if i % 2 == 0:\n        continue\n    print(i)",
+       opts:["1 2 3 4 5","2 4","1 3 5","Infinite loop"],
+       ans:2,xp:40,
+       explain:"When i is even (i%2==0), continue skips print(i) for that round. Only odd numbers 1, 3, 5 get printed. Classic filtering pattern!"},
+      {q:"What is the final line of output?",
+       code:'found = False\nfor item in [3, 7, 2, 9, 1]:\n    if item == 9:\n        found = True\n        break\nprint("Found!" if found else "Not found!")',
+       opts:["Not found!","Found!","3 7 2 9","Error"],
+       ans:1,xp:50,
+       explain:"The loop searches for 9. Finds it → sets found=True → break exits the loop. The final print runs and shows 'Found!'. Classic search-and-stop pattern!"}
+    ]
+  },
+  {
+    name:"Nested Loops",tag:"Quest 5",
+    lesson:{title:"The Nested Labyrinth",html:`
+<p>A loop <em>inside</em> another loop. Perfect for grids, tables, and combinations.</p>
+<pre class="cb">for outer in range(3):       # runs 3 times
+    for inner in range(2):   # runs 2 times EACH
+        print(outer, inner)
+# Total print calls: 3 x 2 = 6</pre>
+<p>The inner loop <strong>fully completes</strong> for each single iteration of the outer loop.</p>
+<pre class="cb">for x in [1, 2]:
+    for y in ["a", "b", "c"]:
+        print(x, y)
+
+# 1 a | 1 b | 1 c | then 2 a | 2 b | 2 c</pre>
+<p>Think of it like a clock: for each hour (outer), seconds count 0 to 59 (inner). The seconds fully cycle before the hour changes.</p>`
+    },
+    challenges:[
+      {q:"How many times does print() run?",
+       code:"for i in range(4):\n    for j in range(3):\n        print(i * j)",
+       opts:["7 times (4 + 3)","12 times (4 x 3)","3 times","4 times"],
+       ans:1,xp:40,
+       explain:"Outer loop: 4 times. For EACH outer run, inner loop runs 3 complete times. Total = 4 x 3 = 12. Nested loops multiply — they don't add!"},
+      {q:"What pattern does this print?",
+       code:'for i in range(1, 4):\n    print("*" * i)',
+       opts:["*** printed 3 times","*\n**\n***","***\n**\n*","* ** *** on one line"],
+       ans:1,xp:40,
+       explain:"i=1: prints '*'. i=2: prints '**'. i=3: prints '***'. Each print() is a new line, making a growing star triangle!"},
+      {q:"What is the very last line printed?",
+       code:'for x in [1, 2]:\n    for y in ["a", "b", "c"]:\n        print(x, y)',
+       opts:["2 c","1 c","2 b","1 a"],
+       ans:0,xp:50,
+       explain:"For x=2, inner loop goes y='a','b','c'. The very last combination printed is (2, 'c'). Inner loop finishes completely before outer moves on."}
+    ]
+  }
+];
+
+let st={xp:0,lv:1,qi:0,view:'lesson',ci:0,done:new Set(),qdone:new Set(),unlocked:0,correct:0,total:0};
+
+function updHdr(){
+  const pct=Math.min(100,(st.xp%100));
+  document.getElementById('xpn').textContent=st.xp;
+  document.getElementById('xpbar').style.width=pct+'%';
+  document.getElementById('lvbadge').textContent='Lv '+st.lv;
+}
+
+function mkQMap(){
+  const d=document.getElementById('qmap');
+  d.innerHTML='';
+  Q.forEach((q,i)=>{
+    const b=document.createElement('button');
+    b.className='qbtn'+(i===st.qi?' active':'')+(st.qdone.has(i)?' done':'')+(i>st.unlocked?' locked':'');
+    b.innerHTML=`<div class="qt">${esc(q.tag)}</div><div class="qn">${esc(q.name)}</div>${st.qdone.has(i)?'<div class="qd">✓ done</div>':''}`;
+    if(i<=st.unlocked) b.onclick=()=>{st.qi=i;st.view='lesson';st.ci=0;render()};
+    d.appendChild(b);
+  });
+}
+
+function mkLesson(){
+  const q=Q[st.qi];
+  return `<div class="panel">
+    <div style="font-size:17px;font-weight:700;color:#1a1a1a;margin-bottom:14px">${esc(q.lesson.title)}</div>
+    <div class="pbody">${q.lesson.html}</div>
+  </div>
+  <div class="navrow">
+    <button class="primary" onclick="go('chal')">Start Challenges →</button>
+  </div>`;
+}
+
+function mkChal(){
+  const q=Q[st.qi];
+  const ch=q.challenges[st.ci];
+  const total=q.challenges.length;
+  const key=`${st.qi}-${st.ci}`;
+  const done=st.done.has(key);
+
+  const optHTML=ch.opts.map((opt,i)=>{
+    const isCode=opt.includes('\n')||opt.includes('while ')||opt.includes('range(')||opt.includes('for ');
+    let cls='obtn'+(done?(i===ch.ans?' correct':' wrong'):'');
+    const inner=isCode
+      ?`<code style="font-family:'Fira Code','Courier New',monospace;font-size:12px;white-space:pre;display:block;line-height:1.5;color:inherit">${esc(opt)}</code>`
+      :esc(opt);
+    return `<button class="${cls}" onclick="pick(${i})" ${done?'disabled':''}>${inner}</button>`;
+  }).join('');
+
+  const codeHTML=ch.code?`<pre class="cb">${esc(ch.code)}</pre>`:'';
+  const fbHTML=done?`<div class="fbbox"><span class="fbgood">✓ Explanation: </span>${esc(ch.explain)}</div>`:'';
+  const nav=done?`<div class="navrow">
+    ${st.ci<total-1
+      ?`<button class="primary" onclick="go('next')">Next Challenge →</button>`
+      :`<button class="primary" onclick="go('finish')">Complete Quest! 🎉</button>`}
+  </div>`:'';
+
+  return `<div class="panel">
+    <div class="chead">
+      <span class="cnum">Challenge ${st.ci+1} / ${total}</span>
+      <span class="cxp">+${ch.xp} XP on correct</span>
+    </div>
+    <div class="cq">${esc(ch.q)}</div>
+    ${codeHTML}
+    <div class="opts">${optHTML}</div>
+    ${fbHTML}
+  </div>
+  ${nav}
+  <div class="navrow" style="justify-content:flex-start">
+    <button onclick="go('lesson')">← Review Lesson</button>
+  </div>`;
+}
+
+function mkVictory(){
+  const totalCh=Q.reduce((a,q)=>a+q.challenges.length,0);
+  return `<div class="panel"><div style="text-align:center;padding:2rem .5rem">
+    <div style="font-size:48px;margin-bottom:1rem">🎉</div>
+    <div style="font-size:22px;font-weight:700;color:#1a1a1a;margin-bottom:8px">All Quests Complete!</div>
+    <div style="font-size:14px;color:#888;margin-bottom:1.5rem">You've mastered Python loops. Here's your run:</div>
+    <div class="score-row">
+      <div class="score-card"><div class="score-num">${st.xp}</div><div class="score-label">Total XP</div></div>
+      <div class="score-card"><div class="score-num">${st.correct}/${totalCh}</div><div class="score-label">Correct</div></div>
+      <div class="score-card"><div class="score-num">Lv ${st.lv}</div><div class="score-label">Level reached</div></div>
+    </div>
+    <div class="victory-btns">
+      <button class="primary" onclick="restart()">Play Again 🔄</button>
+    </div>
+  </div></div>`;
+}
+
+function go(action){
+  if(action==='chal'){st.view='chal';mkQMap();renderCa()}
+  else if(action==='lesson'){st.view='lesson';renderCa()}
+  else if(action==='next'){st.ci++;renderCa()}
+  else if(action==='finish'){
+    st.qdone.add(st.qi);
+    if(st.qi+1<Q.length){
+      st.unlocked=Math.max(st.unlocked,st.qi+1);
+      st.qi++;st.view='lesson';st.ci=0;
+    } else {
+      st.view='victory';
+    }
+    render();
+  }
+}
+
+function pick(idx){
+  const key=`${st.qi}-${st.ci}`;
+  if(st.done.has(key))return;
+  st.done.add(key);
+  st.total++;
+  const ch=Q[st.qi].challenges[st.ci];
+  if(idx===ch.ans){st.xp+=ch.xp;st.lv=Math.floor(st.xp/100)+1;st.correct++;updHdr()}
+  renderCa();
+}
+
+function restart(){
+  st={xp:0,lv:1,qi:0,view:'lesson',ci:0,done:new Set(),qdone:new Set(),unlocked:0,correct:0,total:0};
+  render();
+}
+
+function renderCa(){
+  const ca=document.getElementById('ca');
+  if(st.view==='lesson')ca.innerHTML=mkLesson();
+  else if(st.view==='chal')ca.innerHTML=mkChal();
+  else ca.innerHTML=mkVictory();
+}
+
+function render(){updHdr();mkQMap();renderCa()}
+render();
+</script>
+</body>
+</html>
